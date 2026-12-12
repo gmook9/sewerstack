@@ -1,0 +1,300 @@
+@import "tailwindcss";
+
+@theme {
+  --color-tar: #0c0f11;
+  --color-slab: #12171a;
+  --color-seam: #222a2e;
+  --color-mist: #cdd3cc;
+  --color-silt: #7f8984;
+  --color-dim: #66706c;
+  --color-sodium: #f2a33a;
+  --color-verdigris: #6fb3a2;
+
+  --font-display: var(--ff-display);
+  --font-sans: var(--ff-sans);
+  --font-mono: var(--ff-mono);
+  --font-title: var(--ff-title);
+}
+
+html {
+  background: var(--color-tar);
+  color: var(--color-mist);
+  scroll-behavior: smooth;
+  scroll-padding-top: 72px;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  /* no caret on static text */
+  caret-color: transparent;
+}
+
+input,
+textarea,
+[contenteditable="true"] {
+  caret-color: auto;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #2c3538 transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #2c3538;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::selection {
+  background: var(--color-sodium);
+  color: var(--color-tar);
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-sodium);
+    outline-offset: 3px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
+/* Film grain over everything, very faint */
+.grain {
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.045;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* ---------- Game UI kit ---------- */
+
+/* Cobblestone, drawn as an SVG tile. Dark stones, darker mortar */
+.stone {
+  background-color: #0d1113;
+  background-image:
+    linear-gradient(180deg, rgb(255 255 255 / 0.015), rgb(0 0 0 / 0.25)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='72' viewBox='0 0 120 72'%3E%3Crect width='120' height='72' fill='%230a0d0e'/%3E%3Cg fill='%23141a1c' stroke='%23070909' stroke-width='2'%3E%3Cpath d='M10 2h34l2 4v14l-3 3H10z'/%3E%3Cpath d='M50 2h41l1 3v16l-2 2H52l-2 -0z'/%3E%3Cpath d='M96 2h30l0 2v15l-4 4H99l-3 -2z'/%3E%3Cpath d='M-24 2h30l0 2v15l-4 4H-21l-3 -2z'/%3E%3Cpath d='M28 26h36l2 2v13l-3 3H29l-1 -2z'/%3E%3Cpath d='M70 26h27l3 0v16l-2 2H71l-1 -3z'/%3E%3Cpath d='M104 26h39l1 4v12l-2 2H104z'/%3E%3Cpath d='M-16 26h39l1 4v12l-2 2H-16z'/%3E%3Cpath d='M40 48h32l2 3v18l-1 1H42l-2 -0z'/%3E%3Cpath d='M78 48h34l0 1v18l-3 3H80l-2 -3z'/%3E%3Cpath d='M116 48h37l3 2v18l-2 2H117l-1 -1z'/%3E%3Cpath d='M-4 48h37l3 2v18l-2 2H-3l-1 -1z'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.025'%3E%3Cpath d='M12 4h30v2H12zM52 4h36v2H52zM98 4h24v2H98zM-22 4h24v2H-22zM30 28h32v2H30zM72 28h24v2H72zM106 28h34v2H106zM-14 28h34v2H-14zM42 50h28v2H42zM80 50h28v2H80zM118 50h34v2H118zM-2 50h34v2H-2z'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: auto, 120px 72px;
+}
+
+/* PS2 menu chrome: dark plate with a bevelled edge */
+.bevel {
+  background: linear-gradient(180deg, #161c1f 0%, #101517 60%, #0c1012 100%);
+  border: 1px solid #2c3538;
+  box-shadow:
+    inset 1px 1px 0 rgb(205 211 204 / 0.08),
+    inset -1px -1px 0 rgb(0 0 0 / 0.6),
+    0 0 0 1px #070909,
+    0 6px 0 -2px #070909;
+}
+
+/* Sunken well for code, readouts and terminals */
+.well {
+  background: #080b0c;
+  border: 1px solid #070909;
+  box-shadow:
+    inset 0 2px 0 rgb(0 0 0 / 0.55),
+    inset 0 0 0 1px #1a2124,
+    0 1px 0 rgb(205 211 204 / 0.05);
+}
+
+/* Faint CRT lines on top of a screen */
+.scanlines {
+  pointer-events: none;
+  background: repeating-linear-gradient(180deg, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+
+@layer components {
+/* Chunky button that sinks when pressed */
+.btn-game {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.875rem;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-mist);
+  background: linear-gradient(180deg, #232b2e 0%, #171d20 100%);
+  border: 1px solid #070909;
+  box-shadow:
+    inset 1px 1px 0 rgb(205 211 204 / 0.14),
+    inset -1px -1px 0 rgb(0 0 0 / 0.5),
+    0 3px 0 #070909;
+  transform: translateY(0);
+  transition:
+    color 120ms,
+    background 120ms,
+    transform 60ms,
+    box-shadow 60ms;
+  user-select: none;
+}
+
+.btn-game:hover {
+  color: var(--color-sodium);
+  background: linear-gradient(180deg, #2a3337 0%, #1b2225 100%);
+}
+
+.btn-game:active,
+.btn-game[aria-pressed="true"] {
+  transform: translateY(2px);
+  box-shadow:
+    inset 1px 1px 0 rgb(0 0 0 / 0.5),
+    inset -1px -1px 0 rgb(205 211 204 / 0.06),
+    0 1px 0 #070909;
+}
+
+.btn-game[aria-pressed="true"] {
+  color: var(--color-sodium);
+  background: linear-gradient(180deg, #1a1712 0%, #221c12 100%);
+}
+
+/* Lit variant for the main action */
+.btn-game-lit {
+  color: #1a1206;
+  background: linear-gradient(180deg, #f6b55a 0%, #e0912b 100%);
+  box-shadow:
+    inset 1px 1px 0 rgb(255 255 255 / 0.35),
+    inset -1px -1px 0 rgb(0 0 0 / 0.25),
+    0 3px 0 #6b4512,
+    0 0 18px rgb(242 163 58 / 0.25);
+}
+
+.btn-game-lit:hover {
+  color: #1a1206;
+  background: linear-gradient(180deg, #f8c171 0%, #e89a36 100%);
+}
+
+/* Glow for lit display text */
+.glow {
+  text-shadow:
+    0 0 1px currentColor,
+    0 0 14px color-mix(in srgb, currentColor 45%, transparent);
+}
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.blink {
+  animation: blink 1s steps(1) infinite;
+}
+
+/* Switches a block on after its delay, for segmented meters */
+@keyframes light-on {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blink {
+    animation: none;
+  }
+}
+
+/* ---------- Hero title ---------- */
+
+/* Paint holds up top and flakes off toward the water line */
+.logo-chipped {
+  -webkit-mask-image: linear-gradient(180deg, #000 0 22%, rgb(0 0 0 / 0.6) 55%, transparent 92%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .16' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 22 0 0 0 -7'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23c)'/%3E%3C/svg%3E");
+  mask-image: linear-gradient(180deg, #000 0 22%, rgb(0 0 0 / 0.6) 55%, transparent 92%), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='c'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .16' numOctaves='4' seed='11'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 22 0 0 0 -7'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23c)'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%, 220px 220px;
+  mask-size: 100% 100%, 220px 220px;
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
+}
+
+/* Old paint, warmer where the lamps hit the top */
+.logo-paint {
+  color: transparent;
+  background:
+    radial-gradient(ellipse 40% 70% at 78% 0%, rgb(255 190 110 / 0.22), transparent 70%),
+    linear-gradient(180deg, #c3b08c 0%, #a29a84 28%, #7a7462 58%, #45423a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Paint sits slightly proud of the wall */
+.logo-shade {
+  color: #050606;
+  text-shadow:
+    0 -1px 0 rgb(230 205 160 / 0.18),
+    0 2px 0 #050606,
+    0 6px 14px rgb(0 0 0 / 0.7);
+}
+
+/* Water marks and dirt that ran down the letters */
+.logo-dirt {
+  color: transparent;
+  background-image:
+    linear-gradient(180deg, transparent 35%, rgb(30 18 8 / 0.5) 68%, rgb(22 14 6 / 0.85) 70%, rgb(36 24 10 / 0.55) 72%, rgb(24 16 8 / 0.7) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .05 0 0 0 0 .03 3 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E");
+  background-size: 100% 100%, 180px 180px;
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+/* Rust runs on the wall under the paint */
+.logo-streaks {
+  background: repeating-linear-gradient(90deg, transparent 0 7%, rgb(110 56 20 / 0.32) 7% 7.4%, transparent 7.4% 19%, rgb(80 42 16 / 0.22) 19% 19.9%, transparent 19.9% 31%);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, transparent 100%);
+}
+
+/* Corroded steel plate */
+.logo-plate {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' seed='3'/%3E%3CfeColorMatrix values='0 0 0 0 .07 0 0 0 0 .05 0 0 0 0 .03 3 0 0 0 -1.35'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(ellipse at 85% 100%, rgb(110 52 18 / 0.45), transparent 55%),
+    radial-gradient(ellipse at 10% 0%, rgb(111 179 162 / 0.08), transparent 50%),
+    linear-gradient(180deg, #1b2022 0%, #121618 100%);
+  background-size: 180px 180px, auto, auto, auto;
+  border: 1px solid #070909;
+  box-shadow:
+    inset 1px 1px 0 rgb(205 211 204 / 0.07),
+    inset -1px -1px 0 rgb(0 0 0 / 0.6),
+    0 0 0 1px #050606,
+    0 10px 24px rgb(0 0 0 / 0.55);
+}
+
+/* RPG dialogue box for the subtitle example */
+@layer components {
+  .dialogue {
+    @apply relative w-full max-w-xl rounded-[4px] border-2 border-mist/70 bg-[linear-gradient(180deg,rgb(22_40_44/0.92),rgb(7_12_14/0.92))] px-4 pt-5 pb-3 font-mono text-sm leading-snug text-mist shadow-[0_0_0_2px_#070909,inset_0_0_0_1px_#070909] sm:px-5 sm:text-base;
+  }
+  .dialogue-name {
+    @apply absolute -top-3.5 left-3 border-2 border-mist/70 bg-[#0c1214] px-2 py-0.5 text-xs tracking-[0.1em] text-sodium uppercase shadow-[0_0_0_2px_#070909];
+  }
+}
