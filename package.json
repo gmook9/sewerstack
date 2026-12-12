@@ -1,0 +1,13 @@
+{
+  "name": "sewerstack",
+  "private": true,
+  "workspaces": [
+    "packages/create-sewer",
+    "site"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace site",
+    "build": "npm run build --workspace site",
+    "lint": "npm run lint --workspace site"
+  }
+}
