@@ -2,7 +2,7 @@
 
 import * as p from "@clack/prompts";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import pc from "picocolors";
@@ -10,7 +10,7 @@ import pc from "picocolors";
 const templateDir = join(dirname(fileURLToPath(import.meta.url)), "template");
 const { version } = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
 
-const known = ["--yes", "-y", "--no-install", "--no-git", "--help", "-h", "--version", "-v"];
+const known = ["--yes", "-y", "--no-db", "--no-install", "--no-git", "--help", "-h", "--version", "-v"];
 // Files that can already be in the folder, e.g. a fresh GitHub clone
 const allowed = new Set([".git", ".DS_Store", "Thumbs.db", "LICENSE", ".idea", ".vscode"]);
 
@@ -34,6 +34,7 @@ if (flags.has("--help") || flags.has("-h")) {
 
   Options
     -y, --yes       Skip questions and use the defaults
+    --no-db         Leave out Supabase and the scores example
     --no-install    Don't install dependencies
     --no-git        Don't set up a git repo
     -h, --help      Show this
@@ -92,10 +93,16 @@ if (existsSync(target)) {
 
 const hasRepo = existsSync(join(target, ".git"));
 
+let db = !flags.has("--no-db");
 let install = !flags.has("--no-install");
 let git = !flags.has("--no-git") && !hasRepo;
 
 if (!yes) {
+  if (db) {
+    const answer = await p.confirm({ message: "Add a Supabase database?", initialValue: true });
+    if (p.isCancel(answer)) bail();
+    db = answer;
+  }
   if (install) {
     const answer = await p.confirm({ message: `Install dependencies with ${pm}?`, initialValue: true });
     if (p.isCancel(answer)) bail();
@@ -116,6 +123,7 @@ for (const file of ["package.json", "README.md", "src/app/layout.tsx", "src/comp
   const path = join(target, file);
   writeFileSync(path, readFileSync(path, "utf8").replaceAll("project-name", packageName));
 }
+if (!db) dropDatabase(target);
 copying.stop(`Created ${pc.bold(packageName)}`);
 
 if (install) {
@@ -147,6 +155,31 @@ const steps = [
 
 p.note(steps.map((s) => pc.cyan(s)).join("\n"), "Next");
 p.outro(`Scene is in ${pc.yellow("src/scenes/Intro.tsx")}`);
+
+// Strip Supabase, the scores example and their docs
+function dropDatabase(dir) {
+  for (const path of ["src/lib/supabase", "src/lib/scores.ts", "src/proxy.ts", "supabase", ".env.example"]) {
+    rmSync(join(dir, path), { recursive: true, force: true });
+  }
+
+  const pkgPath = join(dir, "package.json");
+  const pkg = JSON.parse(readFileSync(pkgPath, "utf8"));
+  for (const dep of ["@supabase/ssr", "@supabase/supabase-js", "server-only"]) delete pkg.dependencies[dep];
+  writeFileSync(pkgPath, `${JSON.stringify(pkg, null, 2)}\n`);
+
+  edit(join(dir, ".gitignore"), (text) => text.replace(/^supabase\/.*\n/gm, ""));
+  edit(join(dir, "README.md"), (text) =>
+    text
+      .replace("React Three Fiber, Tailwind and Supabase.", "React Three Fiber and Tailwind.")
+      .replace(/^\| `(src\/lib\/supabase\/|src\/lib\/scores\.ts|supabase\/migrations\/)`.*\n/gm, "")
+      .replace(/## Database\n[\s\S]*?(?=## Deploy)/, "")
+      .replace(" If you use Supabase, add the two `NEXT_PUBLIC_SUPABASE_*` variables.", ""),
+  );
+}
+
+function edit(path, change) {
+  writeFileSync(path, change(readFileSync(path, "utf8")));
+}
 
 function run(command, commandArgs, cwd, options = {}) {
   return spawnSync(command, commandArgs, { cwd, stdio: "ignore", ...options });

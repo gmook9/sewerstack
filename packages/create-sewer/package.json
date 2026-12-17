@@ -1,6 +1,6 @@
 {
   "name": "create-sewer",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Start a Next.js + React Three Fiber project for games and cutscenes.",
   "type": "module",
   "bin": {
