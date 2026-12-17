@@ -27,7 +27,9 @@ const NPM_OUTPUT = [
 function timeline(command: string, files: number) {
   const typed = 300 + command.length * 22;
   const intro = typed + 250;
-  const ask1 = intro + 250;
+  const ask0 = intro + 250;
+  const ans0 = ask0 + 600;
+  const ask1 = ans0 + 150;
   const ans1 = ask1 + 600;
   const ask2 = ans1 + 150;
   const ans2 = ask2 + 550;
@@ -41,6 +43,8 @@ function timeline(command: string, files: number) {
   return {
     typed,
     intro,
+    ask0,
+    ans0,
     ask1,
     ans1,
     ask2,
@@ -267,7 +271,7 @@ function Terminal({
 
   return (
     <div className="overflow-x-auto px-4 py-4 font-mono text-[12.5px] leading-5 text-silt select-text [text-shadow:0_0_6px_rgb(205_211_204/0.18)] sm:px-5 sm:text-[13px] sm:leading-[21px]">
-      <div className="min-h-[360px] sm:min-h-[588px]">
+      <div className="min-h-[360px] sm:min-h-[651px]">
         <L>
           <span className="text-silt">$ </span>
           <span className="text-mist">
@@ -290,6 +294,7 @@ function Terminal({
           </L>
         )}
 
+        {confirm(at.ask0, at.ans0, "Add a Supabase database?")}
         {confirm(at.ask1, at.ans1, "Install dependencies with npm?")}
         {confirm(at.ask2, at.ans2, "Set up a git repo?")}
 

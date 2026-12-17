@@ -6,13 +6,13 @@ import type { PreviewProps } from "./types";
 import { Frame, Strip, Usage } from "./ui";
 
 const sample = [
-  { id: 1, name: "Gutterby", value: 48210, created_at: "2026-11-28" },
-  { id: 2, name: "Pipwick", value: 41875, created_at: "2026-12-02" },
-  { id: 3, name: "Mollo", value: 39020, created_at: "2026-11-30" },
-  { id: 4, name: "Rusk", value: 30115, created_at: "2026-12-05" },
-  { id: 5, name: "Brine", value: 27740, created_at: "2026-11-19" },
-  { id: 6, name: "Tinker", value: 22960, created_at: "2026-12-07" },
-  { id: 7, name: "Sludge", value: 18305, created_at: "2026-12-01" },
+  { id: 1, name: "Scum", value: 48210, created_at: "2026-11-28" },
+  { id: 2, name: "Kita", value: 41875, created_at: "2026-12-02" },
+  { id: 3, name: "Morbent", value: 39020, created_at: "2026-11-30" },
+  { id: 4, name: "Chris", value: 30115, created_at: "2026-12-05" },
+  { id: 5, name: "Scab", value: 27740, created_at: "2026-11-19" },
+  { id: 6, name: "Goth", value: 22960, created_at: "2026-12-07" },
+  { id: 7, name: "Ashes", value: 18305, created_at: "2026-12-01" },
 ];
 
 // Gold, silver, bronze plates for the top three
