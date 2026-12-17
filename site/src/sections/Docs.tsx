@@ -173,6 +173,9 @@ export async function Docs() {
           <p>Leave out the name and it asks for one. Then it asks:</p>
           <ul className="well space-y-1 px-3.5 py-2.5 font-mono text-[13px] text-mist">
             <li>
+              <span className="mr-2 text-verdigris">◇</span>Add a Supabase database?
+            </li>
+            <li>
               <span className="mr-2 text-verdigris">◇</span>
               <Fill text="Install dependencies with {pm}?" />
             </li>
@@ -189,6 +192,7 @@ export async function Docs() {
             short
             rows={[
               ["-y, --yes", "Skip the questions and use the defaults"],
+              ["--no-db", "Leave out Supabase and the scores example"],
               ["--no-install", "Don't install dependencies"],
               ["--no-git", "Don't set up a git repo"],
             ]}
