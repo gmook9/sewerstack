@@ -20,6 +20,7 @@ import {
   CHAMBER_CX,
   CHAMBER_R,
   CULVERT,
+  HATCH,
   R,
   TILE,
   WALK_EDGE,
@@ -51,7 +52,8 @@ function vaultArc(cx: number, r: number, steps: number) {
 
 // cross-section strips, wound so the left-hand normal faces inwards:
 // right wall, crown, left wall, walkway top, channel face
-function profile(cx: number, r: number): Pt[][] {
+// gap, if given, leaves the crown open between those two x for the shaft
+function profile(cx: number, r: number, gap?: [number, number]): Pt[][] {
   const vault = vaultArc(cx, r, 128);
   const foot = vault[vault.length - 1][0];
   const top: Pt[] = [];
@@ -60,7 +62,12 @@ function profile(cx: number, r: number): Pt[][] {
     [-WALK_EDGE, WALK_Y],
     [-WALK_EDGE, BELOW],
   ];
-  return [vault, top, face];
+  if (!gap) return [vault, top, face];
+  const [left, right] = gap;
+  const crown = (x: number): Pt => [x, Math.sqrt(r * r - (x - cx) ** 2)];
+  const i = vault.findIndex(([x, y]) => y > 0 && x <= right);
+  const j = vault.findIndex(([x, y]) => y > 0 && x < left);
+  return [[...vault.slice(0, i), crown(right)], [crown(left), ...vault.slice(j)], top, face];
 }
 
 // sweep strips along z
@@ -70,11 +77,14 @@ function sweep(strips: Pt[][], near: number, far: number) {
   const uv: number[] = [];
   const idx: number[] = [];
   let s = 0;
+  let last: Pt | null = null;
   for (const pts of strips) {
     const base = pos.length / 3;
     for (let i = 0; i < pts.length; i++) {
       const [x, y] = pts[i];
-      if (i > 0) s += Math.hypot(x - pts[i - 1][0], y - pts[i - 1][1]);
+      // counts across a gap between strips too, so the bricks line up either side
+      if (last) s += Math.hypot(x - last[0], y - last[1]);
+      last = pts[i];
       const prev = pts[Math.max(0, i - 1)];
       const next = pts[Math.min(pts.length - 1, i + 1)];
       const nx = -(next[1] - prev[1]);
@@ -188,10 +198,15 @@ function shellGeometry() {
   const run = (strips: Pt[][], near: number, far: number) => {
     for (const p of pieces(near, far)) parts.push(onLevel(sweep(strips, p.near, p.far), p.level));
   };
+  const hatched = profile(CHAMBER_CX, CHAMBER_R, [HATCH.x - HATCH.half, HATCH.x + HATCH.half]);
   let near = Z_NEAR;
   chambers.forEach((c, i) => {
     run(tunnel, near, c.near);
-    run(wide, c.near, c.far);
+    if (HATCH.z < c.near && HATCH.z > c.far) {
+      run(wide, c.near, HATCH.z + HATCH.half);
+      run(hatched, HATCH.z + HATCH.half, HATCH.z - HATCH.half);
+      run(wide, HATCH.z - HATCH.half, c.far);
+    } else run(wide, c.near, c.far);
     const level = levelAt(c.far);
     parts.push(onLevel(endWall(c.far, i === CULVERT.chamber), level));
     if (i === CULVERT.chamber) parts.push(onLevel(culvert(c.far), level));

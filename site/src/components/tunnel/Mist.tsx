@@ -44,7 +44,8 @@ const fragmentShader = /* glsl */ `
     d *= 1.0 - smoothstep(${(R - 0.9).toFixed(2)}, ${(R - 0.1).toFixed(2)}, vW.x);
     d *= smoothstep(0.8, 3.5, distance(vW, cameraPosition));
     // thin out at the steps so the layers above and below the lip do not cut off hard
-    d *= smoothstep(0.0, 6.0, vSpan.x - vW.z) * smoothstep(0.0, 2.0, vW.z - vSpan.y);
+    // the far fade is long too, seen from up the tunnel a short one squashes into a straight line
+    d *= smoothstep(0.0, 6.0, vSpan.x - vW.z) * smoothstep(0.0, 8.0, vW.z - vSpan.y);
 
     // glow from the nearest lamp, only if it is lit
     float kf = floor((${LAMP_Z0.toFixed(1)} - vW.z) / ${BAY.toFixed(1)} + 0.5);

@@ -14,7 +14,7 @@ export type Knob = {
 // Lines hidden behind a one-line toggle. `auto` opens it when a lit line is inside
 export type Fold = { start: number; end: number; label: string; auto: boolean };
 
-export type PreviewKey = "scene" | "shots" | "subtitle" | "sound" | "models" | "leaderboard" | "schema";
+export type PreviewKey = "game" | "scene" | "shots" | "subtitle" | "sound" | "models" | "leaderboard" | "schema";
 
 export type Example = {
   id: string;

@@ -15,6 +15,7 @@ export type { Example };
 const SAVE_GROUP = "leaderboard";
 
 const icons: Record<string, IconName> = {
+  game: "gamepad",
   scene: "clapper",
   shots: "camera",
   subtitle: "speech",

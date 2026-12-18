@@ -3,7 +3,7 @@
 import { PerformanceMonitor } from "@react-three/drei";
 import "@/lib/threeConsole";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Bloom, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { Bloom, ChromaticAberration, EffectComposer, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import { Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore, type RefObject } from "react";
 import { Color, type AmbientLight, type FogExp2, type HemisphereLight, type PerspectiveCamera } from "three";
@@ -264,10 +264,12 @@ export function TunnelLayer() {
             <Bloom mipmapBlur={!low} intensity={0.75} luminanceThreshold={1} luminanceSmoothing={0.3} radius={0.75} />
             <ToneMapping mode={ToneMappingMode.AGX} />
             <Vignette offset={0.2} darkness={0.7} />
+            <ChromaticAberration offset={[0.00139, 0]} radialModulation={false} modulationOffset={0} />
             <Dither />
           </EffectComposer>
         </Canvas>
       )}
+      <div className="crt absolute inset-0" />
     </div>
   );
 }

@@ -10,115 +10,35 @@ import type { PreviewProps } from "./types";
 import { button, Frame, literal, PauseButton, Slider, Strip, Usage } from "./ui";
 
 const script: Line[] = [
-  { speaker: "Starlene", text: "Lamp works. Left or right?" },
-  { speaker: "Darla Gratch", text: "Right smells worse. I think that's good." },
-  { speaker: "Starlene", text: "That's not how smells work." },
-  { speaker: "Plumber", text: "Don't touch the red valve." },
-  { speaker: "Darla Gratch", text: "Noted. Touching the red valve." },
-  { speaker: "Starlene", text: "Darla." },
+  { speaker: "Morbent", text: "Lamp works. Which way?" },
+  { speaker: "Scum", text: "Left. Water is lower there." },
+  { speaker: "Morbent", text: "You said this last time." },
+  { speaker: "Chris", text: "Don't touch red valve." },
+  { speaker: "Scum", text: "Which one is red?" },
+  { speaker: "Morbent", text: "Just walk." },
 ];
 
-// Pixel portraits on a 12x12 grid. Each letter is a colour, "." is empty
-type Face = { rows: string[]; talk: string[]; colors: Record<string, string>; tint: string };
-
-const faces: Record<string, Face> = {
-  Starlene: {
-    rows: [
-      "....P..P.P..",
-      "...PP.PPPP..",
-      "...pPPPPPp..",
-      ".GGGpPPPpGG.",
-      ".GGGGGGGGGG.",
-      ".GwkGGGGwkG.",
-      ".GGGGggGGGG.",
-      "..GGGGGGGG..",
-      "..GGmmmmGG..",
-      "..gGGGGGGg..",
-      "...gGGGGg...",
-      "....gGGg....",
-    ],
-    talk: ["", "", "", "", "", "", "", "", "....oooo....", "....orro...."],
-    colors: { P: "#a865d8", p: "#64328a", G: "#7cb65c", g: "#47743a", w: "#e7f0d8", k: "#0b0e0f", m: "#2a3f22", o: "#070909", r: "#9c3a3a" },
-    tint: "#a865d8",
-  },
-  "Darla Gratch": {
-    rows: [
-      "...HHHHHH...",
-      "..HhhHHHHH..",
-      ".HhHHHHHHHH.",
-      ".HHHHHHHHHH.",
-      ".HHSSSSSSHH.",
-      ".HHCCSSCCHH.",
-      ".HHSSSSSSHH.",
-      ".HHSSSsSSHH.",
-      ".HHSSmmSSHH.",
-      ".HHHSSSSHHH.",
-      "HHHHsSSsHHHH",
-      ".....ss.....",
-    ],
-    talk: ["", "", "", "", "", "", "", "", ".....oo.....", ".....oo....."],
-    colors: { H: "#1d1b25", h: "#454060", S: "#c2b4a4", s: "#8a7c70", C: "#6ff4ea", m: "#5a3438", o: "#070909" },
-    tint: "#6fb3a2",
-  },
-  Plumber: {
-    rows: [
-      "...bBBBBb...",
-      "..BBBWWBBB..",
-      ".BBBBBWWBBB.",
-      "bBBBBBBBBBBb",
-      "bBkkkBBkkkBb",
-      "bBBeBBBBeBBb",
-      "bBBBBbbBBBBb",
-      "KBBBBBBBBBBK",
-      "KKKKKmmKKKKK",
-      "KKKKKKKKKKKK",
-      ".KKKKKKKKKK.",
-      "..KKKKKKKK..",
-    ],
-    talk: ["", "", "", "", "", "", "", "", "....oooo....", ".....oo....."],
-    colors: { B: "#4f7fc4", b: "#2f5088", W: "#8ab2ea", k: "#14203a", e: "#e8e2c8", K: "#111315", m: "#7a2a2a", o: "#070909" },
-    tint: "#5f8fd0",
-  },
+const faces: Record<string, { image: string; tint: string }> = {
+  Morbent: { image: "/creators/morbent.webp", tint: "#8f979c" },
+  Scum: { image: "/creators/scum.webp", tint: "#c9614a" },
+  Chris: { image: "/creators/chris.webp", tint: "#a865d8" },
 };
 
-const short: Record<string, string> = { "Darla Gratch": "Darla" };
-
-// One rect per run of same coloured pixels
-function Pixels({ rows, colors }: { rows: string[]; colors: Record<string, string> }) {
-  return rows.flatMap((row, y) => {
-    const runs: ReactNode[] = [];
-    for (let x = 0; x < row.length; ) {
-      const c = row[x];
-      let end = x + 1;
-      while (row[end] === c) end++;
-      if (colors[c]) runs.push(<rect key={`${x}-${y}`} x={x} y={y} width={end - x} height={1} fill={colors[c]} />);
-      x = end;
-    }
-    return runs;
-  });
-}
-
-// Tiny speaker portrait. The mouth flaps while the line plays
-function Portrait({ speaker, state, talking }: { speaker: string; state: "past" | "on" | "next"; talking: boolean }) {
+// Small speaker portrait. Grey once the line is done or still to come
+function Portrait({ speaker, state }: { speaker: string; state: "past" | "on" | "next" }) {
   const face = faces[speaker];
   return (
     <span
       aria-hidden
-      className="relative block size-6 shrink-0 shadow-[inset_0_0_0_1px_#070909,0_0_0_1px_#2c3538] sm:size-9"
-      style={{ background: `radial-gradient(circle at 50% 35%, ${face.tint}${state === "on" ? "55" : "26"}, #070909 75%)` }}
+      className="relative block size-6 shrink-0 overflow-hidden shadow-[inset_0_0_0_1px_#070909,0_0_0_1px_#2c3538] sm:size-9"
+      style={{ boxShadow: state === "on" ? `0 0 0 1px ${face.tint}, 0 0 8px ${face.tint}66` : undefined }}
     >
-      <svg
-        viewBox="0 0 12 12"
-        shapeRendering="crispEdges"
-        className={`block size-full transition-[filter] duration-[240ms] ${state === "on" ? "" : state === "past" ? "brightness-[.45] grayscale" : "brightness-[.7] grayscale-[.6]"}`}
-      >
-        <Pixels rows={face.rows} colors={face.colors} />
-        {talking && (
-          <g className="animate-[blink_.36s_steps(1)_infinite]">
-            <Pixels rows={face.talk} colors={face.colors} />
-          </g>
-        )}
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={face.image}
+        alt=""
+        className={`block size-full object-cover [image-rendering:pixelated] transition-[filter] duration-[240ms] ${state === "on" ? "" : state === "past" ? "brightness-[.45] grayscale" : "brightness-[.7] grayscale-[.6]"}`}
+      />
     </span>
   );
 }
@@ -214,7 +134,7 @@ function Script({
             >
               <span aria-hidden className="pointer-events-none absolute inset-0 bg-[repeating-linear-gradient(180deg,rgb(205_211_204/0.025)_0_1px,transparent_1px_3px)]" />
               <span className="flex items-start justify-between gap-1">
-                <Portrait speaker={cue.speaker} state={state} talking={on && !paused && !still} />
+                <Portrait speaker={cue.speaker} state={state} />
                 <span
                   aria-hidden
                   className={`hidden pr-0.5 font-display text-2xl leading-none font-bold sm:@[3.75rem]:block ${on ? "text-sodium glow" : "text-dim"}`}
@@ -224,7 +144,7 @@ function Script({
               </span>
               <span className="sr-only">{cue.speaker}</span>
               <span aria-hidden className={`hidden truncate font-mono text-[11px] leading-none sm:@[3.25rem]:block ${on ? "text-mist" : "text-dim"}`}>
-                {short[cue.speaker] ?? cue.speaker}
+                {cue.speaker}
               </span>
               <span
                 className={`font-mono text-[10px] leading-none tabular-nums sm:font-display sm:text-base sm:font-bold ${on ? "text-sodium glow" : state === "past" ? "text-dim" : "text-silt"}`}

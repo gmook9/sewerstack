@@ -27,6 +27,7 @@ export function PreviewCanvas({
   signal,
   paused = false,
   set = true,
+  live = false,
 }: {
   children: ReactNode;
   camera?: Vec3;
@@ -35,6 +36,8 @@ export function PreviewCanvas({
   paused?: boolean;
   // false leaves out the drain, for a plain backdrop
   set?: boolean;
+  // Keeps running with reduced motion, for things the player moves
+  live?: boolean;
 }) {
   const still = useReducedMotion() ?? false;
   const near = useContext(Near);
@@ -46,7 +49,7 @@ export function PreviewCanvas({
     <Canvas
       shadows="percentage"
       dpr={[1, 1.75]}
-      frameloop={onScreen ? (still || paused ? "demand" : "always") : "never"}
+      frameloop={onScreen ? ((still && !live) || paused ? "demand" : "always") : "never"}
       camera={{ position: camera, fov: 40, near: 0.05, far: 60 }}
       gl={{ antialias: false }}
       onCreated={({ camera: cam }) => {
