@@ -218,8 +218,20 @@ textarea,
   }
 }
 
+/* Menu cursor that taps toward its item */
+@keyframes nudge {
+  50% {
+    translate: 3px 0;
+  }
+}
+
+.nudge {
+  animation: nudge 0.8s steps(1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .blink {
+  .blink,
+  .nudge {
     animation: none;
   }
 }

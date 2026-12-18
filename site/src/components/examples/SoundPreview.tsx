@@ -64,8 +64,13 @@ function peak(samples: Float32Array<ArrayBuffer>) {
 // Meter shows whole segments only
 const cut = (level: number) => `inset(0 ${100 - Math.round(level * 10) * 10}% 0 0)`;
 
-// Needle sweeps 100 degrees across the dial
-const angle = (volume: number) => -50 + volume * 100;
+// Needle pivot and length on the 64px meter face, and its swing in degrees
+const PIVOT = { x: 32, y: 38 };
+const REACH = 23;
+const SWING = 180;
+
+// Needle angle for a volume, first tick to last
+const angle = (volume: number) => -SWING / 2 + volume * SWING;
 
 type Out = RefObject<HTMLDivElement | null>;
 type Rows = {
@@ -222,7 +227,28 @@ function Track({ row, sprite, file, kind, color }: { row: Out; sprite: SpriteNam
   );
 }
 
-// Bat handle toggle with a lamp. Flips the component on and off
+const tex = (name: string) => `url(/textures/sound/${name}.png)`;
+
+// A texture stretched over its box, kept blocky
+function Tex({ name, className = "" }: { name: string; className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`block bg-size-[100%_100%] [image-rendering:pixelated] ${className}`}
+      style={{ backgroundImage: tex(name) }}
+    />
+  );
+}
+
+const lamp = "font-title text-[13px] leading-none font-black tracking-[0.14em]";
+
+// Every control sits on the same square, with a label row over it and one under it
+const square = "relative block size-24 shrink-0 drop-shadow-[0_3px_0_#070909] sm:size-28 max-[359px]:size-20";
+const column = "relative flex shrink-0 flex-col items-center gap-1.5";
+const top = "flex h-4 items-center gap-1.5";
+const bottom = "flex h-6 items-center";
+
+// Heavy lever switch on a bolted plate. Flips the component on and off
 function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
   return (
     <button
@@ -230,79 +256,94 @@ function Toggle({ on, onClick }: { on: boolean; onClick: () => void }) {
       onClick={onClick}
       aria-pressed={on}
       aria-label={on ? "Unmount Drain" : "Mount Drain"}
-      className="group flex w-14 shrink-0 cursor-pointer flex-col items-center gap-1.5 pt-1"
+      className={`group ${column} cursor-pointer outline-offset-2`}
     >
-      <span
-        className={`size-2.5 rounded-full border border-[#070909] transition-[background,box-shadow] duration-[240ms] ${
-          on ? "bg-verdigris shadow-[0_0_10px_#6fb3a2,inset_0_-1px_0_rgb(0_0_0/0.3)]" : "bg-[#1f2729] shadow-[inset_0_1px_0_rgb(0_0_0/0.6)]"
-        }`}
-      />
-      <span className={`font-title text-[13px] leading-none font-black tracking-[0.14em] transition-colors duration-[240ms] ${on ? "text-verdigris glow" : "text-[#3a4447]"}`}>ON</span>
-      {/* Mounting plate with a slot, the handle throws up or down */}
-      <span className="relative h-14 w-9 rounded-[3px] border border-[#070909] bg-[linear-gradient(180deg,#2a3236,#171d20)] shadow-[inset_1px_1px_0_rgb(205_211_204/0.12),inset_-1px_-1px_0_rgb(0_0_0/0.5),0_2px_0_#070909]">
-        <span className="absolute top-1/2 left-1/2 h-9 w-2.5 -translate-1/2 rounded-full bg-[#050707] shadow-[inset_0_2px_2px_rgb(0_0_0/0.9),0_1px_0_rgb(205_211_204/0.08)]" />
-        <span
-          className={`absolute left-1/2 h-7 w-3.5 -translate-x-1/2 rounded-full border border-[#070909] bg-[linear-gradient(90deg,#8e9893,#e3e8e1_40%,#a7b0ab_70%,#5a6468)] shadow-[0_3px_0_#070909] transition-[top] duration-[120ms] group-hover:bg-[linear-gradient(90deg,#c27a22,#f6b55a_40%,#e0912b_70%,#8a5418)] motion-reduce:transition-none ${
-            on ? "top-0.5" : "top-[calc(100%-1.875rem)]"
-          }`}
+      <span className={top}>
+        <span className={`size-2.5 border border-[#070909] ${on ? "bg-verdigris shadow-[0_0_10px_#6fb3a2,inset_1px_1px_0_#c8f0e4]" : "bg-[#1a2224] shadow-[inset_1px_1px_0_rgb(0_0_0/0.6)]"}`} />
+        <span className={`${lamp} ${on ? "text-verdigris glow" : "text-[#4a5457]"}`}>ON</span>
+      </span>
+      {/* The arm's hinge sits on the middle of the slot */}
+      <span className={square}>
+        <Tex name="plate" className="absolute inset-0" />
+        <Tex
+          name="arm"
+          className={`absolute top-[2.1%] left-[41.7%] h-1/2 w-[16.7%] origin-[50%_91.7%] drop-shadow-[1px_1px_0_#070909] group-hover:brightness-125 ${on ? "" : "rotate-180"}`}
         />
       </span>
-      <span className={`font-title text-[13px] leading-none font-black tracking-[0.14em] transition-colors duration-[240ms] ${on ? "text-[#3a4447]" : "text-silt"}`}>OFF</span>
+      <span className={`${bottom} ${lamp} ${on ? "text-[#4a5457]" : "text-silt"}`}>OFF</span>
     </button>
   );
 }
 
-// Perforated speaker cover, fills the spare width
-function Grille() {
+// Old needle meter for the loop's volume, with the exact value under it
+function Dial({ on, needle, readout }: { on: boolean; needle: Rows["needle"]; readout: Rows["volume"] }) {
   return (
-    <span
-      aria-hidden
-      className="well min-w-0 flex-1 bg-[radial-gradient(circle,#020303_1.6px,transparent_2.2px)]! bg-size-[8px_8px]! bg-center max-sm:hidden"
-      style={{ backgroundColor: "#1a2023" }}
-    />
+    <div className={column}>
+      <span className={`${top} ${lamp} ${on ? "text-sodium" : "text-[#4a5457]"}`}>VOL</span>
+      <span className={square}>
+        {/* The face goes dark when the lamp behind it is off */}
+        <Tex name="meter" className={`absolute inset-0 ${on ? "" : "brightness-[.45] saturate-50"}`} />
+        <svg viewBox="0 0 64 64" aria-hidden shapeRendering="crispEdges" className="absolute inset-0 size-full">
+          <g
+            ref={needle}
+            style={{ transformOrigin: `${PIVOT.x}px ${PIVOT.y}px`, rotate: `${angle(0)}deg` }}
+            className="transition-[rotate] duration-[160ms] ease-linear motion-reduce:transition-none"
+          >
+            <rect x={PIVOT.x - 0.5} y={PIVOT.y - REACH} width={1} height={REACH} fill={on ? "#1a0f04" : "#2a241c"} />
+            <rect x={PIVOT.x - 0.5} y={PIVOT.y - REACH} width={1} height={6} fill={on ? "#b8331f" : "#3a2420"} />
+          </g>
+          {/* Cap over the pivot */}
+          <rect x={PIVOT.x - 3} y={PIVOT.y - 3} width={6} height={5} fill="#0a0807" />
+          <rect x={PIVOT.x - 2} y={PIVOT.y - 2} width={4} height={1} fill="#4a4336" />
+        </svg>
+      </span>
+      {/* LCD with unlit segments behind the value */}
+      <span className={`${bottom} well relative w-full justify-center font-display text-xl font-bold tabular-nums`}>
+        <span aria-hidden className="absolute inset-0 text-center leading-6 text-[#26221a]">
+          8.88
+        </span>
+        <span ref={readout} className={`relative leading-6 ${on ? "text-sodium glow" : "text-[#3a342a]"}`}>
+          0.00
+        </span>
+      </span>
+    </div>
   );
 }
 
-// Backlit needle dial for the loop's volume, with the exact value under it
-function Dial({ on, needle, readout }: { on: boolean; needle: Rows["needle"]; readout: Rows["volume"] }) {
-  const ticks = Array.from({ length: 11 }, (_, i) => i / 10);
+// Arcade button in a bolted housing. The cap is cut from the same texture so it can sink
+function FireButton({ on, button, onClick }: { on: boolean; button: RefObject<HTMLButtonElement | null>; onClick: () => void }) {
   return (
-    <div className="well relative flex min-w-0 flex-1 flex-col items-stretch justify-center p-1 sm:w-40 sm:flex-none">
-      <svg viewBox="0 0 120 64" className="block w-full" aria-hidden>
-        <defs>
-          <radialGradient id="dial-face" cx="50%" cy="100%" r="100%">
-            <stop offset="0" stopColor={on ? "#f7c779" : "#2a261e"} />
-            <stop offset="0.7" stopColor={on ? "#d98d2c" : "#1d1a15"} />
-            <stop offset="1" stopColor={on ? "#7a4a14" : "#141210"} />
-          </radialGradient>
-        </defs>
-        <rect width="120" height="64" fill="url(#dial-face)" />
-        <g stroke={on ? "#2a1a08" : "#3a342a"} strokeLinecap="square">
-          {ticks.map((t) => {
-            const a = ((angle(t) - 90) * Math.PI) / 180;
-            const r1 = t % 0.5 === 0 ? 40 : 44;
-            return <line key={t} x1={60 + Math.cos(a) * r1} y1={70 + Math.sin(a) * r1} x2={60 + Math.cos(a) * 50} y2={70 + Math.sin(a) * 50} strokeWidth={t % 0.5 === 0 ? 2 : 1} />;
-          })}
-        </g>
-        <path d="M21.7 37.9A50 50 0 0 1 98.3 37.9" fill="none" stroke={on ? "#2a1a08" : "#3a342a"} strokeWidth="1" />
-        <g fill={on ? "#2a1a08" : "#3a342a"} fontFamily="var(--ff-title)" fontWeight={900} textAnchor="middle">
-          <text x="17" y="29" fontSize="9">0</text>
-          <text x="103" y="29" fontSize="9">1</text>
-          <text x="60" y="44" fontSize="10" letterSpacing="2">VOL</text>
-        </g>
-        <g ref={needle} style={{ transformOrigin: "60px 70px", rotate: "-50deg" }} className="transition-[rotate] duration-[160ms] ease-linear motion-reduce:transition-none">
-          <line x1="60" y1="70" x2="60" y2="16" stroke={on ? "#1a0f04" : "#4a4336"} strokeWidth="1.5" />
-        </g>
-        <rect y="56" width="120" height="8" fill="#0a0807" />
-        <rect width="120" height="64" fill="none" stroke="#070909" strokeWidth="2" />
-      </svg>
-      <span
-        ref={readout}
-        className={`pt-0.5 text-center font-display text-xl leading-6 font-bold tabular-nums transition-colors duration-[240ms] ${on ? "text-sodium glow" : "text-[#3a342a]"}`}
-      >
-        0.00
+    <span className={column}>
+      <span className={`${top} ${lamp} ${on ? "text-sodium" : "text-[#4a5457]"}`}>SHOT</span>
+      <span className={square}>
+        <Tex name="button" className="absolute inset-0" />
+        {/* Dark hole under the cap */}
+        <span className="absolute inset-[14.3%] bg-[#070505]" />
+        <button
+          ref={button}
+          type="button"
+          onClick={onClick}
+          disabled={!on}
+          className="absolute inset-[14.3%] flex cursor-pointer flex-col items-center justify-center gap-1 bg-size-[140%_140%] bg-center text-[#2a1404] [image-rendering:pixelated] enabled:hover:brightness-110 enabled:active:translate-y-[3px] enabled:active:brightness-125 enabled:active:drop-shadow-[0_0_12px_#f2a33a] disabled:cursor-default disabled:brightness-[.4] disabled:grayscale-[.85]"
+          style={{ backgroundImage: tex("button") }}
+        >
+          <Sprite name="bullet" className="h-6 w-3 mix-blend-multiply sm:h-7 sm:w-3.5 max-[359px]:h-5" />
+          <span className="font-title text-lg leading-none font-black tracking-[0.16em] mix-blend-multiply sm:text-xl max-[359px]:text-base">FIRE</span>
+        </button>
       </span>
-    </div>
+      <span className={bottom} />
+    </span>
+  );
+}
+
+// Rusty perforated steel behind the whole control strip, darkened so the controls stand out
+function Backing() {
+  return (
+    <span
+      aria-hidden
+      className="absolute inset-0 bg-size-[auto,96px_96px] shadow-[inset_0_3px_0_rgb(0_0_0/0.5),inset_0_-2px_0_rgb(0_0_0/0.4)] [image-rendering:pixelated]"
+      style={{ backgroundImage: `linear-gradient(rgb(5 8 8 / 0.55), rgb(5 8 8 / 0.55)), ${tex("grille")}` }}
+    />
   );
 }
 
@@ -376,44 +417,37 @@ export default function SoundPreview({ setFocus }: PreviewProps) {
         {!mounted && (
           <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-5 bg-[radial-gradient(ellipse_55%_45%_at_center,rgb(3_5_5/0.9),transparent)] px-4 sm:gap-7">
             <span className="blink text-center font-display text-[30px] leading-none font-bold tracking-[0.1em] whitespace-nowrap text-sodium uppercase glow sm:text-5xl max-[359px]:text-2xl">Press start</span>
-            <button
-              ref={mountButton}
-              type="button"
-              onClick={mount}
-              className="group relative flex cursor-pointer items-center gap-3 px-8 py-2 font-mono text-sm whitespace-nowrap text-mist outline-offset-4 max-[359px]:px-5"
+            {/* Menu window cut from a riveted plate: one selected item, sound note under it */}
+            <div
+              className="border-[16px] p-1 [image-rendering:pixelated] drop-shadow-[0_6px_0_rgb(0_0_0/0.6)]"
+              style={{ borderImage: `${tex("panel")} 8 fill round` }}
             >
-              <span className="absolute inset-0 border-y border-sodium/45 bg-[linear-gradient(90deg,transparent,rgb(242_163_58/0.2)_22%,rgb(242_163_58/0.2)_78%,transparent)] transition-[background] duration-[120ms] group-hover:bg-[linear-gradient(90deg,transparent,rgb(242_163_58/0.34)_22%,rgb(242_163_58/0.34)_78%,transparent)]" />
-              <PixelIcon name="play" className="relative size-3 text-sodium transition-transform duration-[120ms] group-hover:translate-x-1 motion-reduce:transition-none" />
-              <span className="relative group-hover:text-[#fff4e0]">Mount &lt;Drain /&gt;</span>
-            </button>
-            <span className="flex items-center gap-2 font-mono text-xs text-silt">
-              <PixelIcon name="speaker" className="size-3" />
-              Sound on
-            </span>
+              <button
+                ref={mountButton}
+                type="button"
+                onClick={mount}
+                className="group relative flex w-full cursor-pointer items-center gap-2.5 py-1.5 pr-4 pl-2 whitespace-nowrap text-mist outline-offset-4 max-[359px]:pr-2.5"
+              >
+                <span className="absolute inset-0 border-y-2 border-[#070909] bg-[#6b4512] group-hover:bg-[#8a5a18]" />
+                <span className="absolute inset-x-0 top-[2px] h-[2px] bg-sodium/60" />
+                <PixelIcon name="play" className="nudge relative size-3.5 text-[#ffd08a]" />
+                <span className="relative font-display text-xl leading-6 font-bold tracking-[0.04em] text-[#fff1d6] [text-shadow:2px_2px_0_#070909] max-[359px]:text-lg">
+                  Mount &lt;Drain /&gt;
+                </span>
+              </button>
+              <span className="mt-2 flex items-center justify-center gap-2 font-display text-base leading-5 font-bold text-[#9fb5ad] [text-shadow:2px_2px_0_#070909]">
+                <PixelIcon name="speaker" className="size-3 text-verdigris" />
+                Sound on
+              </span>
+            </div>
           </div>
         )}
       </Frame>
-      <Strip className="flex-nowrap! items-stretch! gap-x-3! max-[359px]:gap-x-2!">
+      <Strip className="flex-nowrap! items-center! justify-evenly gap-x-2!">
+        <Backing />
         <Toggle on={mounted} onClick={mounted ? unmount : mount} />
-        <Grille />
         <Dial on={mounted} needle={needle} readout={volume} />
-        {/* Recessed collar around the trigger */}
-        <span className="well flex shrink-0 p-1.5 pb-3">
-          <button
-            ref={fireButton}
-            type="button"
-            onClick={fire}
-            disabled={!mounted}
-            className={`flex w-20 cursor-pointer flex-col items-center justify-center gap-1.5 border border-[#070909] pb-1 transition-[transform,box-shadow,background,color] duration-[60ms] active:translate-y-1 disabled:cursor-default sm:w-24 ${
-              mounted
-                ? "bg-[linear-gradient(180deg,#f8c171,#e0912b_55%,#c97b1f)] text-[#1a1206] shadow-[inset_1px_1px_0_rgb(255_255_255/0.4),inset_-1px_-1px_0_rgb(0_0_0/0.25),0_5px_0_#6b4512,0_0_22px_rgb(242_163_58/0.3)] hover:bg-[linear-gradient(180deg,#fbd08e,#ea9e3c_55%,#d0842a)] active:shadow-[inset_1px_1px_0_rgb(255_255_255/0.3),0_1px_0_#6b4512]"
-                : "bg-[linear-gradient(180deg,#232b2e,#171d20)] text-[#3a4447] shadow-[inset_1px_1px_0_rgb(205_211_204/0.1),inset_-1px_-1px_0_rgb(0_0_0/0.5),0_5px_0_#070909]"
-            }`}
-          >
-            <Sprite name="bullet" className="h-8 w-4" />
-            <span className="font-title text-xl leading-none font-black tracking-[0.16em]">FIRE</span>
-          </button>
-        </span>
+        <FireButton on={mounted} button={fireButton} onClick={fire} />
       </Strip>
     </>
   );
