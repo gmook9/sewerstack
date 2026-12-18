@@ -18,6 +18,7 @@ import {
   CULVERT,
   CHAMBER_R,
   GRATE_Z,
+  HATCH,
   JUNCTIONS,
   LAMPS,
   LAMP_Z0,
@@ -120,30 +121,19 @@ function glowing(g: BufferGeometry, value: (x: number, y: number) => number, tin
   return tagged(tagged(g, "aGlow", value), "aTint", () => tint);
 }
 
-// small caged bulkhead with a bare bulb, x faces out from the wall
-function bulkhead(add: (p: Part, g: BufferGeometry, dy?: number) => void, at: V3, facing: 1 | -1, dy: number) {
+// small caged bulkhead with a bare bulb, x faces out from the wall, tilt turns it to sit flat on a curved wall
+function bulkhead(add: Add, at: V3, facing: 1 | -1, dy: number, tilt = 0) {
   const [x, y, z] = at;
-  add("iron", box([0.04, 0.2, 0.16], [x - facing * 0.05, y, z]), dy);
-  add("iron", placed(new TorusGeometry(0.075, 0.008, 5, 14).rotateY(Math.PI / 2), [x + facing * 0.02, y, z]), dy);
+  const turn = new Matrix4().makeTranslation(x, y, z).multiply(new Matrix4().makeRotationZ(tilt)).multiply(new Matrix4().makeTranslation(-x, -y, -z));
+  const put = (p: Part, g: BufferGeometry) => add(p, g.applyMatrix4(turn), dy);
+  put("iron", box([0.04, 0.2, 0.16], [x - facing * 0.05, y, z]));
+  put("iron", placed(new TorusGeometry(0.075, 0.008, 5, 14).rotateY(Math.PI / 2), [x + facing * 0.02, y, z]));
   for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
     const dz = Math.cos(a) * 0.075;
     const dyy = Math.sin(a) * 0.075;
-    add("iron", rod(0.005, [x - facing * 0.03, y + dyy, z + dz], [x + facing * 0.06, y, z], 4), dy);
+    put("iron", rod(0.005, [x - facing * 0.03, y + dyy, z + dz], [x + facing * 0.06, y, z], 4));
   }
-  add("glow", glowing(placed(new SphereGeometry(0.035, 10, 8), [x + facing * 0.02, y, z]), () => 2.2, 1), dy);
-}
-
-// turn a tube inside out so it reads from within
-function inside(g: BufferGeometry) {
-  const idx = g.index!;
-  for (let i = 0; i < idx.count; i += 3) {
-    const a = idx.getX(i + 1);
-    idx.setX(i + 1, idx.getX(i + 2));
-    idx.setX(i + 2, a);
-  }
-  const n = g.getAttribute("normal");
-  for (let i = 0; i < n.count; i++) n.setXYZ(i, -n.getX(i), -n.getY(i), -n.getZ(i));
-  return g;
+  put("glow", glowing(placed(new SphereGeometry(0.035, 10, 8), [x + facing * 0.02, y, z]), () => 2.2, 1));
 }
 
 // wall and crown of the chamber or the bore at depth z, on its own level
@@ -377,11 +367,12 @@ export function buildFixtures() {
       for (const s of [-1, 1]) {
         const x = sx + s * (w / 2 - 0.1);
         const crown = crownY(x, sz) + dy;
+        // the vault slopes under the plate, so it is deep enough for its high side to stay in the brick
         add("iron", rod(0.014, [x, signTop, sz - 0.01], [x, crown - 0.02, sz - 0.01], 6));
-        add("iron", box([0.14, 0.03, 0.1], [x, crown - 0.03, sz - 0.01]));
+        add("iron", box([0.14, 0.06, 0.1], [x, crown - 0.01, sz - 0.01]));
       }
-      add("galv", rod(0.017, [sx, signTop, sz - 0.04], [sx, crownY(sx, sz) + dy - 0.02, sz - 0.04], 8));
-      ladderShaft(add, -2.25, c.sign - 1.4, dy);
+      add("galv", rod(0.017, [sx, signTop, sz - 0.04], [sx, crownY(sx, sz) + dy + 0.03, sz - 0.04], 8));
+      ladderShaft(add, dy);
     } else if (i === 1) {
       // two chains to one eye in the crown
       const eye = crownY(sx, sz) + dy - 0.06;
@@ -395,19 +386,24 @@ export function buildFixtures() {
     } else if (i === 2) {
       // cantilever off the right wall
       const armY = signTop + 0.16;
-      const wall = rightWallX(armY - dy, sz) - 0.02;
+      // upright plate set back to where the curved wall bulges most, arm and strut start inside it
+      const plate = rightWallX(armY - dy - 0.28, sz) - 0.01;
       const tip = sx - w / 2 + 0.1;
-      add("iron", rod(0.022, [wall, armY, sz - 0.01], [tip, armY, sz - 0.01], 8));
-      add("iron", rod(0.016, [rightWallX(armY - dy - 0.55, sz) - 0.02, armY - 0.55, sz - 0.01], [sx + 0.1, armY, sz - 0.01], 8));
-      add("iron", wallBox(0, wall + 0.01, sz - 0.01, 0.03, 0.7, 0.18), armY - 0.28);
+      add("iron", rod(0.022, [plate, armY, sz - 0.01], [tip, armY, sz - 0.01], 8));
+      add("iron", rod(0.016, [plate, armY - 0.55, sz - 0.01], [sx + 0.1, armY, sz - 0.01], 8));
+      add("iron", wallBox(0, plate, sz - 0.01, 0.03, 0.7, 0.18), armY - 0.28);
       for (const x of [tip, sx + w / 2 - 0.1]) add("iron", rod(0.01, [x, armY, sz - 0.01], [x, signTop, sz - 0.01], 5));
       valveGallery(add, c, dy);
-      bulkhead(add, [leftWallX(1.35, sz) + 0.08, 1.35, c.sign - 1.6], 1, dy);
+      // back plate half sunk in the brick, turned square to the wall
+      const tilt = -Math.asin(1.35 / CHAMBER_R);
+      const bx = leftWallX(1.35, sz) + Math.cos(tilt) * 0.05;
+      bulkhead(add, [bx, 1.35 + Math.sin(tilt) * 0.05, c.sign - 1.6], 1, dy, tilt);
     } else {
       // gantry across the chamber over the weir
       const beamY = signTop + 0.1;
-      const left = leftWallX(beamY - dy, sz) + 0.05;
-      const right = rightWallX(beamY - dy, sz) - 0.05;
+      // ends run into the brick at the bottom flange, where the walls are furthest apart
+      const left = leftWallX(beamY - dy - 0.02, sz) - 0.02;
+      const right = rightWallX(beamY - dy - 0.02, sz) + 0.02;
       add("iron", box([right - left, 0.16, 0.12], [(left + right) / 2, beamY + 0.08, sz - 0.01], 0.4));
       add("iron", box([right - left, 0.02, 0.22], [(left + right) / 2, beamY + 0.17, sz - 0.01], 0.4));
       add("iron", box([right - left, 0.02, 0.22], [(left + right) / 2, beamY - 0.01, sz - 0.01], 0.4));
@@ -463,7 +459,7 @@ type Add = (p: Part, g: BufferGeometry, dy?: number) => void;
 // one extra light per chamber that shows off its piece of kit, handed along like the lamps
 export const PROPS = chambers.map((c, i) => {
   const dy = dyAt(c.sign);
-  if (i === 0) return { at: [-2.2, WALK_Y + 1.3 + dy, c.sign - 1.4] as V3, color: "#ffad66", power: 2.6, reach: 6 };
+  if (i === 0) return { at: [HATCH.x + 0.05, WALK_Y + 1.3 + dy, HATCH.z] as V3, color: "#ffad66", power: 2.6, reach: 6 };
   if (i === 1) return { at: [-2.95, WALK_Y + 0.9 + dyAt(c.far), c.far + 1.1] as V3, color: "#6fb3a2", power: 2.4, reach: 5 };
   if (i === 2) return { at: [-2.75, 1.2 + dy, c.sign - 1.6] as V3, color: "#5fcfae", power: 3.4, reach: 7 };
   const { w, h } = signGrid(JUNCTIONS[i].label);
@@ -533,30 +529,94 @@ function spillSheet(x0: number, x1: number, top: number, bottom: number, z: numb
   return g;
 }
 
-// examples: an access shaft up through the crown, a ladder into it and a little light coming down
-function ladderShaft(add: Add, x: number, z: number, dy: number) {
+// examples: a square access shaft up through the crown, a ladder into it and a little light coming down
+function ladderShaft(add: Add, dy: number) {
+  const { x, z, half } = HATCH;
   const crown = crownY(x, z);
   const top = crown + 1.6;
-  const shaftR = 0.42;
-  const tube = inside(scaleUv(new CylinderGeometry(shaftR, shaftR, top - crown + 0.3, 20, 1, true), 2, 2));
-  add("stone", placed(tube, [x, (top + crown - 0.3) / 2, z]), dy);
-  add("iron", placed(new TorusGeometry(shaftR + 0.02, 0.04, 6, 24), [x, crown - 0.3, z], Math.PI / 2), dy);
-  add("void", placed(new CylinderGeometry(shaftR + 0.05, shaftR + 0.05, 0.02, 20), [x, top, z]), dy);
+  // the vault slopes across the opening, so the walls and the frame follow it
+  const vault = (px: number) => crownY(px, z);
+  add("stone", shaftWalls(x, z, half, top, vault), dy);
+  // daylight catching the shaft walls, brighter further up
+  const lit = (_: number, y: number) => 0.03 + 0.12 * Math.min(1, Math.max(0, (y - crown) / 1.4));
+  add("glow", glowing(shaftWalls(x, z, half - 0.01, top, vault), lit, 0), dy);
+  add("void", box([half * 2 + 0.1, 0.02, half * 2 + 0.1], [x, top, z]), dy);
+  // iron frame round the opening, sunk half into the brick
+  const x0 = x - half;
+  const x1 = x + half;
+  for (const ez of [z - half, z + half]) {
+    for (let i = 0; i < 4; i++) {
+      const a = x0 + (half / 2) * i - (i === 0 ? 0.03 : 0);
+      const b = x0 + (half / 2) * (i + 1) + (i === 3 ? 0.03 : 0);
+      add("iron", rod(0.03, [a, vault(a) - 0.01, ez], [b, vault(b) - 0.01, ez], 6), dy);
+    }
+  }
+  for (const ex of [x0, x1]) add("iron", rod(0.03, [ex, vault(ex) - 0.01, z - half - 0.03], [ex, vault(ex) - 0.01, z + half + 0.03], 6), dy);
 
-  const lx = x - 0.12;
+  // ladder close to the shaft's left wall
+  const lx = x0 + 0.15;
+  const rung = 0.28;
   for (const s of [-0.2, 0.2]) {
     add("iron", rod(0.02, [lx, WALK_Y, z + s], [lx, top - 0.1, z + s], 8), dy);
     add("iron", placed(new CylinderGeometry(0.035, 0.04, 0.02, 10), [lx, WALK_Y + 0.01, z + s]), dy);
+    // short stay into the shaft wall
+    add("iron", box([lx - x0 + 0.02, 0.04, 0.012], [(lx + x0 - 0.02) / 2, crown + 0.8, z + s]), dy);
   }
-  for (let y = WALK_Y + 0.28; y < top - 0.2; y += 0.28) add("iron", rod(0.013, [lx, y, z - 0.2], [lx, y, z + 0.2], 6), dy);
-  for (const y of [0, 1.2]) add("iron", rod(0.014, [lx, y, z], [leftWallX(y, z) + 0.02, y, z], 6), dy);
+  for (let y = WALK_Y + rung; y < top - 0.2; y += rung) add("iron", rod(0.013, [lx, y, z - 0.2], [lx, y, z + 0.2], 6), dy);
+
+  // stays at two rung heights: a plate flush on the curved brick, a flat bar out level to each stile
+  for (const k of [7, 10]) {
+    const y = WALK_Y + k * rung;
+    const a = Math.PI - Math.asin(y / CHAMBER_R);
+    const wx = leftWallX(y, z);
+    for (const s of [-0.2, 0.2]) {
+      add("iron", wallBox(a, CHAMBER_R - 0.008, z + s, 0.022, 0.16, 0.1, CHAMBER_CX), dy);
+      add("iron", box([lx - wx, 0.04, 0.012], [(lx + wx) / 2, y, z + s]), dy);
+    }
+  }
 
   // a cone of light from above and the patch it leaves on the walkway
-  const cone = new CylinderGeometry(shaftR * 0.85, 0.75, crown - WALK_Y - 0.02, 16, 1, true);
+  const cone = new CylinderGeometry(half * 0.85, 0.75, crown - WALK_Y - 0.02, 16, 1, true);
   const h = crown - WALK_Y;
   add("glow", glowing(placed(cone, [x, WALK_Y + h / 2, z]), (_, y) => (y > 0 ? 0.12 : 0), 0), dy);
   const pool = glowing(new CircleGeometry(0.85, 20), (px, py) => 0.06 * (1 - Math.hypot(px, py) / 0.85), 0);
   add("glow", placed(pool, [x + 0.05, WALK_Y + 0.008, z], -Math.PI / 2), dy);
+}
+
+// four walls facing in, each bottom edge running along the vault so they meet the brick
+function shaftWalls(x: number, z: number, half: number, top: number, vault: (x: number) => number) {
+  const corners: [number, number][] = [
+    [x - half, z - half],
+    [x + half, z - half],
+    [x + half, z + half],
+    [x - half, z + half],
+  ];
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const idx: number[] = [];
+  const n = 6;
+  corners.forEach(([ax, az], w) => {
+    const [bx, bz] = corners[(w + 1) % 4];
+    const base = pos.length / 3;
+    for (let i = 0; i <= n; i++) {
+      const t = i / n;
+      const px = ax + (bx - ax) * t;
+      const pz = az + (bz - az) * t;
+      const bottom = vault(px) - 0.04;
+      pos.push(px, bottom, pz, px, top, pz);
+      uv.push((t * half * 2) / 0.8, bottom / 0.8, (t * half * 2) / 0.8, top / 0.8);
+    }
+    for (let i = 0; i < n; i++) {
+      const a = base + i * 2;
+      idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  });
+  const g = new BufferGeometry();
+  g.setAttribute("position", new Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
 // files: bars across the culvert mouth, one bent out of line, and a sill stone

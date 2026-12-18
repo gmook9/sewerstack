@@ -42,6 +42,9 @@ export const chambers = JUNCTIONS.map((j) => {
   return { near: z + CHAMBER_HALF, far: z - CHAMBER_HALF, sign: z };
 });
 
+// square access shaft up through the crown of the examples chamber, half is half its width
+export const HATCH = { x: -2.25, z: chambers[0].sign - 1.4, half: 0.4 };
+
 // side culvert in the far wall of the files chamber, left of the main bore
 export const CULVERT = { x0: -3.4, x1: -2.5, sill: WALK_Y + 0.02, spring: 0.55, depth: 3.2, chamber: 1 };
 
