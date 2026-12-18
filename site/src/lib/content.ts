@@ -149,6 +149,21 @@ export async function examples(): Promise<Example[]> {
       ],
     },
     {
+      id: "game",
+      label: "Game",
+      path: "src/scenes/Walker.tsx",
+      note: "Hold W, A, S or D to walk the pack around. While a key is down, the pack moves a little every frame.",
+      tip: "delta is the time since the last frame. Multiply by it so the pack walks at the same speed on fast and slow screens.",
+      docs: { label: "KeyboardEvent.code docs", href: "https://developer.mozilla.org/en-US/docs/Web/API/KeyboardEvent/code" },
+      code: read(root, "src", "examples", "Walker.tsx"),
+      preview: "game",
+      knobs: [{ name: "speed", min: 1, max: 5, step: 0.1 }],
+      marks: {
+        keys: ["KeyW", "KeyA", "KeyS", "KeyD", "held.current.add", "held.current.delete"],
+        move: ["pack.position.x", "pack.position.z"],
+      },
+    },
+    {
       id: "shots",
       label: "Camera",
       path: "src/scenes/Shots.tsx",

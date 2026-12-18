@@ -19,6 +19,7 @@ function Loading() {
 }
 
 export const previews: Record<PreviewKey, ComponentType<PreviewProps>> = {
+  game: dynamic(() => import("./examples/GamePreview"), { ssr: false, loading: Loading }),
   scene: dynamic(() => import("./examples/ScenePreview"), { ssr: false, loading: Loading }),
   shots: dynamic(() => import("./examples/ShotsPreview"), { ssr: false, loading: Loading }),
   subtitle: dynamic(() => import("./examples/SubtitlePreview"), { ssr: false, loading: Loading }),
