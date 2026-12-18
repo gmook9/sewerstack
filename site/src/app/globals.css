@@ -229,9 +229,39 @@ textarea,
   animation: nudge 0.8s steps(1) infinite;
 }
 
+/* Old TV over the background tunnel only. Scanlines, a dark tint,
+   and a soft band that rolls down like bad VHS tracking */
+.crt {
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    repeating-linear-gradient(180deg, rgb(0 0 0 / 0.36) 0 1px, transparent 1px 3px),
+    rgb(4 8 7 / 0.21);
+}
+
+/* Moved with transform so the browser never repaints the layer */
+.crt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 0 44%, rgb(205 211 204 / 0.041) 48%, rgb(0 0 0 / 0.139) 52%, transparent 56%);
+  animation: tracking 9s linear infinite;
+  will-change: transform;
+}
+
+@keyframes tracking {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(50%);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .blink,
-  .nudge {
+  .nudge,
+  .crt::after {
     animation: none;
   }
 }
